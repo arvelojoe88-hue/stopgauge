@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0f1117" />
+  <title>StopGauge</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap');
+    :root {
+      --bg:#0f1117;--bg2:#181c27;--bg3:#1f2436;--border:#2a3050;
+      --accent:#00d4ff;--accent2:#0099cc;--warn:#ff6b35;--success:#00e676;
+      --text:#e8ecf4;--muted:#6b7a99;
+      --mono:'Share Tech Mono',monospace;--head:'Rajdhani',sans-serif;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+    html,body{background:var(--bg);color:var(--text);font-family:var(--head);height:100%;overflow:hidden;}
+    .app{display:flex;flex-direction:column;height:100dvh;max-width:900px;margin:0 auto;padding:10px;gap:8px;}
+
+    .header{display:flex;align-items:center;justify-content:space-between;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:10px 16px;flex-shrink:0;flex-wrap:wrap;gap:8px;}
+    .logo{font-size:22px;font-weight:700;letter-spacing:0.1em;color:var(--accent);text-transform:uppercase;}
+    .logo span{color:var(--text);}
+    .header-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;}
+    .badge{font-size:11px;font-family:var(--mono);padding:3px 10px;border-radius:4px;border:1px solid var(--border);color:var(--muted);background:var(--bg);text-transform:uppercase;letter-spacing:0.05em;}
+    .badge.homed{border-color:var(--success);color:var(--success);}
+    .badge.moving{display:none;border-color:var(--warn);color:var(--warn);}
+    .badge.moving.show{display:inline-block;}
+    .hbtn{font-family:var(--head);font-weight:600;font-size:13px;padding:7px 14px;border-radius:6px;border:1px solid var(--border);background:var(--bg3);color:var(--text);cursor:pointer;letter-spacing:0.05em;text-transform:uppercase;}
+    .hbtn:disabled{opacity:0.3;cursor:default;}
+    .hbtn:not(:disabled):active{background:var(--bg);}
+    .estop{font-family:var(--head);font-weight:700;font-size:14px;padding:7px 18px;border-radius:6px;border:1px solid #cc3300;background:#1a0800;color:#ff4422;cursor:pointer;letter-spacing:0.1em;text-transform:uppercase;}
+    .estop:disabled{opacity:0.3;cursor:default;}
+    .estop:not(:disabled):active{background:#2a0e00;}
+
+    .conn-panel{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;flex-shrink:0;}
+    .conn-tabs{display:flex;gap:6px;margin-bottom:10px;}
+    .conn-tab{font-family:var(--head);font-weight:600;font-size:12px;padding:5px 16px;border-radius:5px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;letter-spacing:0.08em;text-transform:uppercase;}
+    .conn-tab.active{border-color:var(--accent2);color:var(--accent);background:rgba(0,212,255,0.08);}
+    .conn-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+    .ws-input{font-family:var(--mono);font-size:13px;padding:7px 10px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);outline:none;width:230px;}
+    .ws-input:focus{border-color:var(--accent2);}
+    .ws-input::placeholder{color:var(--muted);}
+    .baud-select{font-family:var(--mono);font-size:12px;padding:6px 8px;border-radius:6px;border:1px solid var(--border);background:var(--bg3);color:var(--muted);cursor:pointer;outline:none;}
+    .conn-btn{font-family:var(--head);font-weight:600;font-size:13px;padding:7px 16px;border-radius:6px;border:1px solid var(--accent2);background:rgba(0,212,255,0.08);color:var(--accent);cursor:pointer;letter-spacing:0.05em;text-transform:uppercase;}
+    .conn-btn.connected{border-color:var(--success);background:rgba(0,230,118,0.08);color:var(--success);}
+    .conn-btn:active{opacity:0.8;}
+    .conn-hint{font-size:11px;font-family:var(--mono);color:var(--muted);margin-top:6px;}
+    .conn-hint span{color:var(--accent);}
+
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1;min-height:0;overflow:hidden;}
+    .card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;overflow:hidden;}
+    .card-title{font-size:10px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:0.12em;margin-bottom:8px;flex-shrink:0;}
+    .col-full{grid-column:span 2;}
+    .big-num{font-family:var(--mono);font-size:44px;text-align:center;line-height:1;color:var(--text);letter-spacing:-0.02em;}
+    .big-num.target{color:var(--accent);}
+    .sub-lbl{font-size:11px;font-family:var(--mono);color:var(--muted);text-align:center;margin-top:4px;}
+    .unit-toggle{display:flex;gap:6px;justify-content:center;margin-top:8px;}
+    .unit-btn{font-family:var(--head);font-weight:600;font-size:13px;padding:5px 20px;border-radius:5px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;letter-spacing:0.08em;}
+    .unit-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(0,212,255,0.08);}
+    .dim-input{width:100%;padding:8px;font-size:24px;font-family:var(--mono);border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--accent);text-align:center;outline:none;margin-bottom:8px;flex-shrink:0;}
+    .dim-input:focus{border-color:var(--accent2);}
+    .numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;flex:1;min-height:0;}
+    .nk{display:flex;align-items:center;justify-content:center;font-family:var(--head);font-weight:600;font-size:20px;border:1px solid var(--border);border-radius:6px;background:var(--bg3);color:var(--text);cursor:pointer;user-select:none;}
+    .nk:active{background:var(--bg);border-color:var(--accent2);color:var(--accent);}
+    .nk.wide{grid-column:span 2;font-size:14px;letter-spacing:0.1em;color:var(--muted);}
+    .nk.go{background:rgba(0,212,255,0.12);border-color:var(--accent2);color:var(--accent);font-size:16px;letter-spacing:0.12em;}
+    .nk.go:active{background:rgba(0,212,255,0.25);}
+    .nk.go[data-disabled="true"]{opacity:0.3;pointer-events:none;}
+    .offset-row{display:flex;align-items:center;gap:8px;margin-bottom:7px;flex-shrink:0;}
+    .offset-lbl{font-size:12px;font-family:var(--mono);color:var(--muted);min-width:78px;}
+    .offset-input{width:78px;padding:5px 8px;font-size:14px;font-family:var(--mono);border:1px solid var(--border);border-radius:5px;background:var(--bg);color:var(--text);text-align:center;outline:none;}
+    .offset-input:focus{border-color:var(--accent2);}
+    .unit-tag{font-size:12px;font-family:var(--mono);color:var(--muted);}
+    .check-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-shrink:0;}
+    .check-row input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);cursor:pointer;}
+    .check-row label{font-size:12px;font-family:var(--mono);color:var(--muted);cursor:pointer;}
+    .seq-section-title{font-size:10px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:0.12em;margin-bottom:6px;flex-shrink:0;}
+    .seq-list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:4px;min-height:0;margin-bottom:8px;}
+    .seq-list::-webkit-scrollbar{width:3px;}
+    .seq-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+    .seq-item{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--bg);border:1px solid var(--border);border-radius:5px;flex-shrink:0;}
+    .seq-item.active{border-color:var(--accent);background:rgba(0,212,255,0.06);}
+    .seq-num{font-size:10px;font-family:var(--mono);color:var(--muted);min-width:16px;}
+    .seq-val{font-size:15px;font-family:var(--mono);color:var(--text);flex:1;}
+    .seq-item.active .seq-val{color:var(--accent);}
+    .seq-del{font-size:13px;color:var(--muted);cursor:pointer;padding:2px 5px;border-radius:3px;}
+    .seq-del:hover{color:var(--warn);}
+    .seq-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;flex-shrink:0;margin-bottom:8px;}
+    .seq-btn{font-family:var(--head);font-weight:600;font-size:12px;padding:7px 4px;border:1px solid var(--border);border-radius:5px;background:var(--bg3);color:var(--text);cursor:pointer;text-align:center;}
+    .seq-btn.primary{border-color:var(--accent2);color:var(--accent);background:rgba(0,212,255,0.08);}
+    .seq-btn:disabled{opacity:0.3;cursor:default;}
+    .seq-btn:not(:disabled):active{background:var(--bg);}
+    .repeat-row{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+    .repeat-input{width:56px;padding:5px 8px;font-size:14px;font-family:var(--mono);border:1px solid var(--border);border-radius:5px;background:var(--bg);color:var(--text);text-align:center;outline:none;}
+    .log-box{font-size:12px;font-family:var(--mono);color:var(--muted);line-height:1.6;overflow-y:auto;flex:1;min-height:0;}
+    .log-box::-webkit-scrollbar{width:3px;}
+    .log-box::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+    .log-entry{padding:1px 0;border-bottom:1px solid rgba(42,48,80,0.5);}
+    .log-entry .ts{color:#3a4560;margin-right:6px;}
+    .msg-go{color:var(--accent);} .msg-warn{color:var(--warn);} .msg-ok{color:var(--success);} .msg-info{color:var(--muted);}
+    body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 4px);pointer-events:none;z-index:9999;}
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div class="logo">Stop<span>Gauge</span></div>
+      <span class="badge" id="homedBadge">not homed</span>
+      <span class="badge moving" id="movingBadge">moving</span>
+    </div>
+    <div class="header-right">
+      <button class="hbtn" id="homeBtn" onclick="sendHome()" disabled>Home</button>
+      <button class="estop" id="estopBtn" onclick="sendStop()" disabled>&#9632; Stop</button>
+    </div>
+  </div>
+
+  <div class="conn-panel">
+    <div class="conn-tabs">
+      <button class="conn-tab active" id="tabWifi" onclick="setMode('wifi')">Wi-Fi (ESP32)</button>
+      <button class="conn-tab" id="tabUsb" onclick="setMode('usb')">USB Serial</button>
+    </div>
+    <div id="wifiRow" class="conn-row">
+      <input class="ws-input" id="wsUrl" type="text" placeholder="ws://192.168.1.XXX:8080" autocomplete="off" autocorrect="off" spellcheck="false" />
+      <button class="conn-btn" id="connBtnWifi" onclick="toggleConnectWifi()">Connect</button>
+    </div>
+    <div id="wifiHint" class="conn-hint">Enter the IP shown in the Arduino Serial Monitor &rarr; <span>ws://&lt;ip&gt;:8080</span></div>
+    <div id="usbRow" class="conn-row" style="display:none;">
+      <select class="baud-select" id="baudSelect">
+        <option value="9600">9600</option>
+        <option value="19200">19200</option>
+        <option value="38400">38400</option>
+        <option value="57600">57600</option>
+        <option value="115200" selected>115200</option>
+        <option value="230400">230400</option>
+        <option value="250000">250000</option>
+        <option value="500000">500000</option>
+        <option value="1000000">1000000</option>
+      </select>
+      <button class="conn-btn" id="connBtnUsb" onclick="toggleConnectUsb()">Connect USB</button>
+    </div>
+    <div id="usbHint" class="conn-hint" style="display:none;">Requires Chrome on Android or Windows. Use a USB OTG adapter.</div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="card-title">Current position</div>
+      <div class="big-num" id="currentPos">--</div>
+      <div class="sub-lbl" id="currentUnit">inches</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Target position</div>
+      <div class="big-num target" id="targetDisplay">0.000</div>
+      <div class="sub-lbl" id="targetUnit">inches</div>
+      <div class="unit-toggle">
+        <button class="unit-btn active" id="btnIn" onclick="setUnit('in')">IN</button>
+        <button class="unit-btn" id="btnMm" onclick="setUnit('mm')">MM</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Enter dimension</div>
+      <input class="dim-input" id="dimInput" type="text" value="0.000" autocomplete="off" />
+      <div class="numpad">
+        <div class="nk" onclick="nk('7')">7</div><div class="nk" onclick="nk('8')">8</div><div class="nk" onclick="nk('9')">9</div>
+        <div class="nk" onclick="nk('4')">4</div><div class="nk" onclick="nk('5')">5</div><div class="nk" onclick="nk('6')">6</div>
+        <div class="nk" onclick="nk('1')">1</div><div class="nk" onclick="nk('2')">2</div><div class="nk" onclick="nk('3')">3</div>
+        <div class="nk" onclick="nk('.')">.</div><div class="nk" onclick="nk('0')">0</div><div class="nk" onclick="nkBack()">&#9003;</div>
+        <div class="nk wide" onclick="nkClear()">CLEAR</div>
+        <div class="nk go" id="goBtn" data-disabled="true" onclick="sendTarget()">GO</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Kerf &amp; offset</div>
+      <div class="offset-row">
+        <span class="offset-lbl">Blade kerf</span>
+        <input class="offset-input" id="kerfInput" type="number" value="0.125" step="0.001" min="0" />
+        <span class="unit-tag" id="kerfUnit">in</span>
+      </div>
+      <div class="offset-row">
+        <span class="offset-lbl">Zero offset</span>
+        <input class="offset-input" id="zeroInput" type="number" value="0.000" step="0.001" />
+        <span class="unit-tag" id="zeroUnit">in</span>
+      </div>
+      <div class="check-row">
+        <input type="checkbox" id="kerfCheck" />
+        <label for="kerfCheck">Auto-subtract kerf from target</label>
+      </div>
+      <div class="seq-section-title">Sequence / repeat mode</div>
+      <div id="seqList" class="seq-list"></div>
+      <div class="seq-btns">
+        <button class="seq-btn" onclick="addToSeq()">+ Add</button>
+        <button class="seq-btn" onclick="prevSeq()">&#8592; Prev</button>
+        <button class="seq-btn" onclick="nextSeq()">Next &#8594;</button>
+        <button class="seq-btn primary" id="seqSendBtn" onclick="sendSeqCurrent()" disabled>Send</button>
+      </div>
+      <div class="repeat-row">
+        <span style="font-size:12px;font-family:var(--mono);color:var(--muted);">Repeat:</span>
+        <input class="repeat-input" id="repeatInput" type="number" value="1" min="1" max="999" />
+        <span style="font-size:12px;font-family:var(--mono);color:var(--muted);">pcs / stop</span>
+      </div>
+    </div>
+    <div class="card col-full" style="max-height:110px;">
+      <div class="card-title">Activity log</div>
+      <div class="log-box" id="logBox"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let mode='wifi', ws=null, usbPort=null, usbWriter=null, usbReader=null;
+  let unit='in', sequence=[], seqIndex=0;
+  let isHomed=false, isConnected=false, lastPos=null, inputting=false;
+
+  function setMode(m) {
+    mode=m;
+    document.getElementById('tabWifi').classList.toggle('active',m==='wifi');
+    document.getElementById('tabUsb').classList.toggle('active',m==='usb');
+    document.getElementById('wifiRow').style.display=m==='wifi'?'flex':'none';
+    document.getElementById('wifiHint').style.display=m==='wifi'?'block':'none';
+    document.getElementById('usbRow').style.display=m==='usb'?'flex':'none';
+    document.getElementById('usbHint').style.display=m==='usb'?'block':'none';
+    if(isConnected) disconnectAll();
+  }
+
+  function setConnected(v) {
+    isConnected=v;
+    document.getElementById('homeBtn').disabled=!v;
+    document.getElementById('estopBtn').disabled=!v;
+    updateGoBtn(); updateSeqBtn();
+    let wBtn=document.getElementById('connBtnWifi');
+    let uBtn=document.getElementById('connBtnUsb');
+    wBtn.textContent=v&&mode==='wifi'?'Disconnect':'Connect';
+    uBtn.textContent=v&&mode==='usb'?'Disconnect':'Connect USB';
+    wBtn.classList.toggle('connected',v&&mode==='wifi');
+    uBtn.classList.toggle('connected',v&&mode==='usb');
+    if(!v){setHomed(false);setMoving(false);document.getElementById('currentPos').textContent='--';}
+  }
+
+  function setHomed(v) {
+    isHomed=v;
+    let b=document.getElementById('homedBadge');
+    b.textContent=v?'homed':'not homed';
+    b.className='badge'+(v?' homed':'');
+    updateGoBtn();updateSeqBtn();
+  }
+
+  function setMoving(v){document.getElementById('movingBadge').className='badge moving'+(v?' show':'');}
+  function updateGoBtn(){document.getElementById('goBtn').setAttribute('data-disabled',(isConnected&&isHomed)?'false':'true');}
+  function updateSeqBtn(){document.getElementById('seqSendBtn').disabled=!(isConnected&&isHomed&&sequence.length>0);}
+
+  function disconnectAll() {
+    if(ws){ws.close();ws=null;}
+    if(usbPort){try{usbReader?.cancel();usbWriter?.close();usbPort.close();}catch(e){}usbPort=null;usbWriter=null;usbReader=null;document.getElementById('baudSelect').disabled=false;}
+    setConnected(false);
+  }
+
+  function toggleConnectWifi() {
+    if(isConnected&&mode==='wifi'){disconnectAll();log('Disconnected.','info');return;}
+    let url=document.getElementById('wsUrl').value.trim();
+    if(!url){log('Enter the ESP32 IP address first.','warn');return;}
+    if(!url.startsWith('ws://'))url='ws://'+url;
+    log('Connecting to '+url+'...','info');
+    try {
+      ws=new WebSocket(url);
+      ws.onopen=()=>{setConnected(true);log('Connected via Wi-Fi. Tap Home to begin.','ok');};
+      ws.onmessage=(e)=>handleIncoming(e.data);
+      ws.onerror=()=>{log('Connection error. Check IP and that ESP32 is powered on.','warn');setConnected(false);ws=null;};
+      ws.onclose=()=>{if(isConnected){log('Wi-Fi connection lost.','warn');setConnected(false);}ws=null;};
+    } catch(e){log('Connect failed: '+e.message,'warn');}
+  }
+
+  async function toggleConnectUsb() {
+    if(isConnected&&mode==='usb'){disconnectAll();log('USB disconnected.','info');return;}
+    if(!navigator.serial){log('Web Serial not supported. Use Chrome on Android or Windows.','warn');return;}
+    try {
+      let baud=parseInt(document.getElementById('baudSelect').value);
+      usbPort=await navigator.serial.requestPort();
+      await usbPort.open({baudRate:baud});
+      usbWriter=usbPort.writable.getWriter();
+      document.getElementById('baudSelect').disabled=true;
+      setConnected(true);
+      log('Connected via USB @ '+baud+' baud. Tap Home to begin.','ok');
+      usbReadLoop();
+    } catch(e){log('USB connect failed: '+e.message,'warn');usbPort=null;}
+  }
+
+  async function usbReadLoop() {
+    let ds=new TextDecoderStream();
+    usbPort.readable.pipeTo(ds.writable);
+    usbReader=ds.readable.getReader();
+    let buf='';
+    try {
+      while(true){
+        const{value,done}=await usbReader.read();
+        if(done)break;
+        buf+=value;
+        let lines=buf.split('\n');buf=lines.pop();
+        for(let line of lines)handleIncoming(line.trim());
+      }
+    } catch(e){log('USB lost: '+e.message,'warn');document.getElementById('baudSelect').disabled=false;setConnected(false);}
+  }
+
+  function handleIncoming(line) {
+    if(!line)return;
+    if(line.startsWith('P:')){
+      let v=parseFloat(line.substring(2));
+      if(!isNaN(v)){
+        if(lastPos!==null&&Math.abs(v-lastPos)<0.0005)setMoving(false);
+        lastPos=v;
+        document.getElementById('currentPos').textContent=toDisplay(v,unit);
+      }
+    } else if(line.startsWith('STATUS:')){
+      let msg=line.substring(7);
+      let type=msg.includes('ERROR')?'warn':(msg.includes('complete')||msg.includes('Zero'))?'ok':'info';
+      log(msg,type);
+      if(msg.includes('complete')||msg.includes('Zero set'))setHomed(true);
+      if(msg.includes('ERROR'))setMoving(false);
+    }
+  }
+
+  function send(cmd) {
+    if(ws&&ws.readyState===WebSocket.OPEN){ws.send(cmd);}
+    else if(usbWriter){usbWriter.write(new TextEncoder().encode(cmd+'\n')).catch(e=>log('Write error: '+e.message,'warn'));}
+  }
+
+  function sendTarget() {
+    if(!isConnected||!isHomed)return;
+    let eff=getEffectiveTarget();
+    document.getElementById('targetDisplay').textContent=toDisplay(eff,unit);
+    inputting=false;
+    send('G'+eff.toFixed(4));
+    log('GO \u2192 '+toDisplay(eff,unit)+' '+unit+(document.getElementById('kerfCheck').checked?' (kerf comp.)':''),'go');
+    setMoving(true);
+  }
+
+  function sendHome(){send('HOME');log('Homing cycle started...','info');setHomed(false);}
+  function sendStop(){send('STOP');log('STOP sent.','warn');setMoving(false);}
+
+  function toDisplay(val,u){return u==='mm'?(val*25.4).toFixed(2):val.toFixed(3);}
+  function fromDisplay(str,u){let v=parseFloat(str);if(isNaN(v))return 0;return u==='mm'?v/25.4:v;}
+
+  function setUnit(u) {
+    let prev=unit;unit=u;
+    document.getElementById('btnIn').classList.toggle('active',u==='in');
+    document.getElementById('btnMm').classList.toggle('active',u==='mm');
+    document.getElementById('currentUnit').textContent=u==='in'?'inches':'millimeters';
+    document.getElementById('targetUnit').textContent=u==='in'?'inches':'millimeters';
+    document.getElementById('kerfUnit').textContent=u;
+    document.getElementById('zeroUnit').textContent=u;
+    document.getElementById('dimInput').value=toDisplay(fromDisplay(document.getElementById('dimInput').value,prev),u);
+    document.getElementById('targetDisplay').textContent=toDisplay(fromDisplay(document.getElementById('targetDisplay').textContent,prev),u);
+    let k=parseFloat(document.getElementById('kerfInput').value)||0;
+    let z=parseFloat(document.getElementById('zeroInput').value)||0;
+    if(prev==='in'&&u==='mm'){document.getElementById('kerfInput').value=(k*25.4).toFixed(3);document.getElementById('zeroInput').value=(z*25.4).toFixed(3);}
+    else if(prev==='mm'&&u==='in'){document.getElementById('kerfInput').value=(k/25.4).toFixed(4);document.getElementById('zeroInput').value=(z/25.4).toFixed(4);}
+    renderSeq();
+  }
+
+  function nk(c){let el=document.getElementById('dimInput');if(!inputting){el.value='';inputting=true;}if(c==='.'&&el.value.includes('.'))return;el.value+=c;}
+  function nkBack(){let el=document.getElementById('dimInput');el.value=el.value.slice(0,-1)||'0';inputting=true;}
+  function nkClear(){document.getElementById('dimInput').value='0';inputting=false;}
+
+  function getEffectiveTarget() {
+    let raw=fromDisplay(document.getElementById('dimInput').value,unit);
+    let useKerf=document.getElementById('kerfCheck').checked;
+    let kd=parseFloat(document.getElementById('kerfInput').value)||0;
+    let zd=parseFloat(document.getElementById('zeroInput').value)||0;
+    let kerf=unit==='mm'?kd/25.4:kd;
+    let zero=unit==='mm'?zd/25.4:zd;
+    return raw+zero-(useKerf?kerf/2:0);
+  }
+
+  function addToSeq(){let eff=getEffectiveTarget();sequence.push(eff);renderSeq();updateSeqBtn();log('Seq: added '+toDisplay(eff,unit)+' '+unit,'info');}
+  function renderSeq(){
+    let el=document.getElementById('seqList');
+    if(!sequence.length){el.innerHTML='<div style="font-size:11px;font-family:var(--mono);color:var(--muted);padding:4px 0;">No steps yet.</div>';return;}
+    el.innerHTML=sequence.map((v,i)=>`<div class="seq-item ${i===seqIndex?'active':''}"><span class="seq-num">${i+1}</span><span class="seq-val">${toDisplay(v,unit)} ${unit}</span><span class="seq-del" onclick="delSeq(${i})">&#x2715;</span></div>`).join('');
+  }
+  function delSeq(i){sequence.splice(i,1);if(seqIndex>=sequence.length)seqIndex=Math.max(0,sequence.length-1);renderSeq();updateSeqBtn();}
+  function prevSeq(){if(seqIndex>0){seqIndex--;renderSeq();}}
+  function nextSeq(){if(seqIndex<sequence.length-1){seqIndex++;renderSeq();}}
+  function sendSeqCurrent(){
+    if(!sequence.length||!isConnected||!isHomed)return;
+    let v=sequence[seqIndex];
+    document.getElementById('targetDisplay').textContent=toDisplay(v,unit);
+    send('G'+v.toFixed(4));
+    log('Seq '+(seqIndex+1)+'/'+sequence.length+': '+toDisplay(v,unit)+' '+unit,'go');
+    setMoving(true);
+    if(seqIndex<sequence.length-1){seqIndex++;renderSeq();}
+  }
+
+  function log(msg,type='info'){
+    let el=document.getElementById('logBox');
+    let t=new Date().toLocaleTimeString('en-US',{hour12:false});
+    let cls=type==='go'?'msg-go':type==='warn'?'msg-warn':type==='ok'?'msg-ok':'msg-info';
+    el.innerHTML=`<div class="log-entry"><span class="ts">${t}</span><span class="${cls}">${msg}</span></div>`+el.innerHTML;
+  }
+
+  renderSeq();
+  log('Select Wi-Fi or USB, then connect.','info');
+</script>
+</body>
+</html>
